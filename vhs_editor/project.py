@@ -68,7 +68,7 @@ class Project:
     def from_dict(cls, data, root=None):
         def resolve(path):
             p = Path(path)
-            return str((root / p).resolve() if root is not None and not p.is_absolute() else p)
+            return str((root / p if root is not None and not p.is_absolute() else p).resolve())
         s = Settings()
         raw = data.get("settings", {})
         for key in ("intensity", "noise", "darkness", "tracking", "chroma", "scanlines", "volume"):

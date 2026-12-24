@@ -101,7 +101,10 @@ class CoreTest(unittest.TestCase):
         self.p.settings.darkness = 77
         self.p.save(p)
         restored = Project.load(p)
-        self.assertEqual(restored.slides, self.p.slides)
+        self.assertEqual(len(restored.slides), len(self.p.slides))
+        for original, loaded in zip(self.p.slides, restored.slides):
+            self.assertTrue(Path(original.path).samefile(loaded.path))
+            self.assertEqual(original.seconds, loaded.seconds)
         self.assertEqual(restored.settings, self.p.settings)
 
     def test_export_and_cancel(self):
