@@ -4,7 +4,7 @@
 
 ## Скачать и запустить
 
-Открой [Releases](https://github.com/Frish07/VHS-effects-slide-show/releases/latest), скачай **VHS-Effects-Slide-Show-Windows.zip**, распакуй весь архив и запусти **VHS-Effects-Slide-Show.exe**. Не удаляй папку `_internal`. Python, Tcl/Tk, Pillow, NumPy и FFmpeg уже включены в портативную сборку Windows x64.
+Открой [Releases](https://github.com/Frish07/VHS-effects-slide-show/releases/latest), скачай **VHS-Effects-Slide-Show.exe** и запусти. Начиная с v0.1.1 это один самодостаточный файл, распаковывать архив и устанавливать Python, Tcl/Tk, Pillow, NumPy или FFmpeg не нужно. При первом запуске распаковка встроенных библиотек может занять несколько секунд. Если запуск не удался, программа сохраняет журнал в `%LOCALAPPDATA%/VHS Effects Slide Show/startup-error.txt`.
 
 При отсутствии релиза проверь успешную сборку в [Actions](https://github.com/Frish07/VHS-effects-slide-show/actions).
 

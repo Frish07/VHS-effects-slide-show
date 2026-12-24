@@ -35,35 +35,39 @@ jobs:
       - run: python -m pip install . pyinstaller
       - run: python -m unittest discover -s tests -v
       - name: Build portable Windows application
-        run: pyinstaller --noconfirm --clean --windowed --onedir --name VHS-Effects-Slide-Show --collect-data imageio_ffmpeg --add-data "vhs_editor/assets:vhs_editor/assets" launch.py
-      - name: Verify packaged UI, sound and MP4 export
+        run: pyinstaller --noconfirm --clean --windowed --onefile --name VHS-Effects-Slide-Show --collect-data imageio_ffmpeg --add-data "vhs_editor/assets:vhs_editor/assets" launch.py
+      - name: Verify standalone EXE in a clean directory
         shell: pwsh
         run: |
           $fakeDir = Join-Path $PWD "incompatible-ffmpeg"
           New-Item -ItemType Directory -Force $fakeDir | Out-Null
           Copy-Item "$env:SystemRoot/System32/where.exe" (Join-Path $fakeDir "ffmpeg.exe")
-          $env:PATH = "$fakeDir;$env:PATH"
+          # Copy only the final EXE outside the build tree. No _internal folder,
+          # source tree, Python distribution or Tcl/Tk folders may be required.
+          $isolated = Join-Path $env:RUNNER_TEMP "VHS clean test перенос"
+          New-Item -ItemType Directory -Force $isolated | Out-Null
+          $exe = Join-Path $isolated "VHS-Effects-Slide-Show.exe"
+          Copy-Item dist/VHS-Effects-Slide-Show.exe $exe
+          $env:PATH = "$fakeDir;$env:SystemRoot\System32;$env:SystemRoot"
           $env:IMAGEIO_FFMPEG_EXE = Join-Path $fakeDir "ffmpeg.exe"
-          $report = Join-Path $PWD "smoke-test.txt"
-          $exe = Join-Path $PWD "dist/VHS-Effects-Slide-Show/VHS-Effects-Slide-Show.exe"
-          $process = Start-Process -FilePath $exe -ArgumentList @("--smoke-test", ('"' + $report + '"')) -PassThru
-          if (-not $process.WaitForExit(90000)) {
+          $env:TCL_LIBRARY = Join-Path $isolated "nonexistent-tcl"
+          $env:TK_LIBRARY = Join-Path $isolated "nonexistent-tk"
+          $env:TCLLIBPATH = [string]$env:TCL_LIBRARY
+          Remove-Item Env:PYTHONHOME, Env:PYTHONPATH -ErrorAction SilentlyContinue
+          $report = Join-Path $isolated "smoke-test.txt"
+          $process = Start-Process -FilePath $exe -WorkingDirectory $isolated -ArgumentList @("--smoke-test", ('"' + $report + '"')) -PassThru
+          if (-not $process.WaitForExit(150000)) {
             Stop-Process -Id $process.Id -Force
             throw "Packaged EXE smoke test timed out"
           }
           if (Test-Path $report) { Get-Content $report }
-          if ($process.ExitCode -ne 0 -or -not (Test-Path $report)) {
+          if ($process.ExitCode -ne 0 -or -not (Test-Path $report) -or -not ((Get-Content $report -Raw).StartsWith("OK:"))) {
             throw "Packaged EXE smoke test failed"
           }
-      - name: Package
-        shell: pwsh
-        run: |
-          Copy-Item README.md dist/VHS-Effects-Slide-Show/
-          Compress-Archive -Path dist/VHS-Effects-Slide-Show -DestinationPath VHS-Effects-Slide-Show-Windows.zip
       - uses: actions/upload-artifact@v4
         with:
           name: VHS-Effects-Slide-Show-Windows
-          path: VHS-Effects-Slide-Show-Windows.zip
+          path: dist/VHS-Effects-Slide-Show.exe
           retention-days: 30
 
   release:
@@ -94,8 +98,8 @@ jobs:
             [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" == "$GITHUB_SHA" ]]
           fi
           cd release-dist
-          unzip -tq VHS-Effects-Slide-Show-Windows.zip
-          sha256sum VHS-Effects-Slide-Show-Windows.zip > SHA256SUMS.txt
-          gh release create "$TAG" VHS-Effects-Slide-Show-Windows.zip SHA256SUMS.txt \
+          test -s VHS-Effects-Slide-Show.exe
+          sha256sum VHS-Effects-Slide-Show.exe > SHA256SUMS.txt
+          gh release create "$TAG" VHS-Effects-Slide-Show.exe SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "VHS Effects Slide Show $TAG" --notes "Портативная Windows x64 сборка. Распакуйте весь архив и запустите VHS-Effects-Slide-Show.exe. VHS-помехи, затемнение, глитч-переходы, встроенный звук на стыках и экспорт MP4. Сборка прошла тесты." --latest
+            --title "VHS Effects Slide Show $TAG" --notes "Исправлен запуск Tcl/Tk. Теперь один самодостаточный Windows x64 EXE без папки _internal и внешнего Python. Скачайте и запустите VHS-Effects-Slide-Show.exe. Проверены запуск в отдельной папке с неверными системными путями Tcl/Tk и экспорт MP4." --latest
