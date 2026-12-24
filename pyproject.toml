@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vhs-effects-slide-show"
+version = "0.1.0"
+description = "Local VHS photo montage editor with synchronized glitch transitions"
+requires-python = ">=3.10"
+dependencies = ["Pillow>=10,<14", "numpy>=1.26,<3", "imageio-ffmpeg>=0.6,<0.7"]
+
+[project.gui-scripts]
+vhs-slideshow = "vhs_editor.app:run"
+
+[tool.setuptools.packages.find]
+include = ["vhs_editor*"]
+
+[tool.setuptools.package-data]
+vhs_editor = ["assets/*.wav"]
